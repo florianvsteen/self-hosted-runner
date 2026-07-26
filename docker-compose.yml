@@ -6,6 +6,7 @@ services:
       dockerfile: Dockerfile
     restart: always
     privileged: true
+    shm_size: 2gb
     environment:
       - REPO=florianvsteen/lightweightchart-agent
       - ACCESS_TOKEN=${ACCESS_TOKEN}
