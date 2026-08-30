@@ -1,23 +1,25 @@
-version: '3.8'
-services:
-  runner:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: always
-    privileged: true
-    shm_size: 2gb
-    environment:
-      - REPO=florianvsteen/innerflows
-      - ACCESS_TOKEN=${ACCESS_TOKEN}
-      #- NAME="${NAME:-runner}-$(hostname)"
-    deploy:
-      mode: replicated
-      replicas: 4
-      #resources:
-      #  limits:
-      #    cpus: '0.5'
-      #    memory: 512M
-      #  reservations:
-      #    cpus: '0.4'
-      #    memory: 256M
+ services:
+    runner:
+      build:
+        context: .
+        dockerfile: Dockerfile
+      restart: always
+      privileged: true
+      shm_size: 256m                 # was 2gb
+      environment:
+        - REPO=florianvsteen/innerflows
+        - ACCESS_TOKEN=${ACCESS_TOKEN}
+
+      # Honoured when the Portainer stack is "Docker Standalone"
+      mem_limit: 6g
+      mem_reservation: 1g
+
+      deploy:
+        mode: replicated
+        replicas: 4                  # was 4
+        # Honoured when the Portainer stack is "Swarm"
+        resources:
+          limits:
+            memory: 6G
+          reservations:
+            memory: 1G
