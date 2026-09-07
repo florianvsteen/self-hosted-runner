@@ -7,7 +7,7 @@
       privileged: true
       shm_size: 256m                 # was 2gb
       environment:
-        - REPO=florianvsteen/innerflows
+        - REPO=Innerflows/innerflows
         - ACCESS_TOKEN=${ACCESS_TOKEN}
 
       # Honoured when the Portainer stack is "Docker Standalone"
