@@ -9,6 +9,8 @@ services:
       environment:
         - REPO=${REPO}
         - ACCESS_TOKEN=${ACCESS_TOKEN}
+        - NAME_PREFIX=${NAME_PREFIX:-r630}
+        - RUNNER_LABELS=${RUNNER_LABELS:-innerflows-ci,innerflows-ci-heavy}
 
       # Honoured when the Portainer stack is "Docker Standalone"
       mem_limit: 24g

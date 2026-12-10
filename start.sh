@@ -4,7 +4,10 @@ set -euo pipefail
 # --- Validate required environment variables ---
 : "${REPO:?REPO is required (format: owner/repo)}"
 : "${ACCESS_TOKEN:?ACCESS_TOKEN is required (PAT or GitHub App token with repo + runner admin scope)}"
-NAME="${NAME:-$(hostname)}"
+# Name: NAME wins; else <NAME_PREFIX>-<container id> (each replica differs).
+NAME="${NAME:-${NAME_PREFIX:-runner}-$(hostname)}"
+# Labels the workflows route on (runs-on). Comma-separated.
+RUNNER_LABELS="${RUNNER_LABELS:-innerflows-ci,innerflows-ci-heavy}"
 
 # --- Clean up any stale docker state from a prior run ---
 sudo rm -f /var/run/docker.pid
@@ -54,6 +57,8 @@ fi
     --url "https://github.com/${REPO}" \
     --token "${REG_TOKEN}" \
     --name "${NAME}" \
+    --labels "${RUNNER_LABELS}" \
+    --no-default-labels \
     --unattended \
     --replace
 
