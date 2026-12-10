@@ -1,29 +1,292 @@
+# R630 CI runners for Innerflows/innerflows.
+#
+# Uses the same image as the managed innerflows-runner-01..08
+# (ghcr.io/pintjesb/general-runner): it ships runner-ci-postgres, PostgreSQL 16
+# and the job cleanup hooks the heavy CI jobs need. Our old Dockerfile/start.sh
+# image has none of that, so heavy jobs would fail on it.
+#
+# 16 named runners r630-01..16, each with its own state/work/cache volumes
+# (persistent registration: a restart keeps the same runner, no re-register).
+# Labels: innerflows-ci, innerflows-ci-heavy and r630. CI picks the r630 label
+# while any r630 runner is online and falls back to the other runners when not.
+#
+# Stack env vars (Portainer):
+#   REPO           Innerflows/innerflows
+#   ACCESS_TOKEN   PAT that can create runner registration tokens
+#                  (fine-grained: Administration read/write on the repo)
+#   NAME_PREFIX    optional, default r630
+#   RUNNER_LABELS  optional, default innerflows-ci,innerflows-ci-heavy,r630
+#   RUNNER_IMAGE   optional, default ghcr.io/pintjesb/general-runner:1.0.10
+
+x-runner: &runner
+  image: ${RUNNER_IMAGE:-ghcr.io/pintjesb/general-runner:1.0.10}
+  restart: unless-stopped
+  shm_size: 2gb
+  cpus: 8
+  mem_limit: 24g
+  mem_reservation: 4g
+  security_opt:
+    - no-new-privileges:true
+  # A fresh registration token per start (only used when the runner is not
+  # registered yet or its name/labels changed); the PAT never reaches jobs.
+  entrypoint:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      if [ -z "$${RUNNER_TOKEN:-}" ]; then
+        RUNNER_TOKEN="$$(curl -fsS -X POST \
+          -H "Authorization: Bearer $${ACCESS_TOKEN:?ACCESS_TOKEN is required}" \
+          -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$${REPO:?REPO is required}/actions/runners/registration-token" \
+          | jq -r .token)"
+        export RUNNER_TOKEN
+      fi
+      unset ACCESS_TOKEN
+      exec /usr/bin/tini -- /usr/local/bin/start-runner
+  healthcheck:
+    test: ["CMD-SHELL", "pgrep -u runner -f 'Runner.Listener' >/dev/null"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 2m
+  stop_grace_period: 2m
+
+x-env: &env
+  REPO: ${REPO:?REPO is required}
+  REPO_URL: https://github.com/${REPO}
+  ACCESS_TOKEN: ${ACCESS_TOKEN:?ACCESS_TOKEN is required}
+  RUNNER_LABELS: ${RUNNER_LABELS:-innerflows-ci,innerflows-ci-heavy,r630}
+  RUNNER_NO_DEFAULT_LABELS: "true"
+  RUNNER_STATE_DIR: /var/lib/general-runner/state
+  RUNNER_RUNTIME_DIR: /var/lib/general-runner/runtime
+  RUNNER_WORK_DIR: /var/lib/general-runner/work
+  PIP_CACHE_DIR: /var/lib/general-runner/cache/pip
+  npm_config_cache: /var/lib/general-runner/cache/npm
+
 services:
-    runner:
-      build:
-        context: .
-        dockerfile: Dockerfile
-      restart: always
-      privileged: true
-      shm_size: 2gb
-      environment:
-        - REPO=${REPO}
-        - ACCESS_TOKEN=${ACCESS_TOKEN}
-        - NAME_PREFIX=${NAME_PREFIX:-r630}
-        - RUNNER_LABELS=${RUNNER_LABELS:-innerflows-ci,innerflows-ci-heavy}
+  runner-01:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-01
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-01
+    volumes:
+      - state-01:/var/lib/general-runner/state
+      - work-01:/var/lib/general-runner/work
+      - cache-01:/var/lib/general-runner/cache
 
-      # Honoured when the Portainer stack is "Docker Standalone"
-      mem_limit: 24g
-      mem_reservation: 4g
-      cpus: 8
+  runner-02:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-02
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-02
+    volumes:
+      - state-02:/var/lib/general-runner/state
+      - work-02:/var/lib/general-runner/work
+      - cache-02:/var/lib/general-runner/cache
 
-      deploy:
-        mode: replicated
-        replicas: 16
-        # Honoured when the Portainer stack is "Swarm"
-        resources:
-          limits:
-            cpus: "8"
-            memory: 24G
-          reservations:
-            memory: 4G
+  runner-03:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-03
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-03
+    volumes:
+      - state-03:/var/lib/general-runner/state
+      - work-03:/var/lib/general-runner/work
+      - cache-03:/var/lib/general-runner/cache
+
+  runner-04:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-04
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-04
+    volumes:
+      - state-04:/var/lib/general-runner/state
+      - work-04:/var/lib/general-runner/work
+      - cache-04:/var/lib/general-runner/cache
+
+  runner-05:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-05
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-05
+    volumes:
+      - state-05:/var/lib/general-runner/state
+      - work-05:/var/lib/general-runner/work
+      - cache-05:/var/lib/general-runner/cache
+
+  runner-06:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-06
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-06
+    volumes:
+      - state-06:/var/lib/general-runner/state
+      - work-06:/var/lib/general-runner/work
+      - cache-06:/var/lib/general-runner/cache
+
+  runner-07:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-07
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-07
+    volumes:
+      - state-07:/var/lib/general-runner/state
+      - work-07:/var/lib/general-runner/work
+      - cache-07:/var/lib/general-runner/cache
+
+  runner-08:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-08
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-08
+    volumes:
+      - state-08:/var/lib/general-runner/state
+      - work-08:/var/lib/general-runner/work
+      - cache-08:/var/lib/general-runner/cache
+
+  runner-09:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-09
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-09
+    volumes:
+      - state-09:/var/lib/general-runner/state
+      - work-09:/var/lib/general-runner/work
+      - cache-09:/var/lib/general-runner/cache
+
+  runner-10:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-10
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-10
+    volumes:
+      - state-10:/var/lib/general-runner/state
+      - work-10:/var/lib/general-runner/work
+      - cache-10:/var/lib/general-runner/cache
+
+  runner-11:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-11
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-11
+    volumes:
+      - state-11:/var/lib/general-runner/state
+      - work-11:/var/lib/general-runner/work
+      - cache-11:/var/lib/general-runner/cache
+
+  runner-12:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-12
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-12
+    volumes:
+      - state-12:/var/lib/general-runner/state
+      - work-12:/var/lib/general-runner/work
+      - cache-12:/var/lib/general-runner/cache
+
+  runner-13:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-13
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-13
+    volumes:
+      - state-13:/var/lib/general-runner/state
+      - work-13:/var/lib/general-runner/work
+      - cache-13:/var/lib/general-runner/cache
+
+  runner-14:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-14
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-14
+    volumes:
+      - state-14:/var/lib/general-runner/state
+      - work-14:/var/lib/general-runner/work
+      - cache-14:/var/lib/general-runner/cache
+
+  runner-15:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-15
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-15
+    volumes:
+      - state-15:/var/lib/general-runner/state
+      - work-15:/var/lib/general-runner/work
+      - cache-15:/var/lib/general-runner/cache
+
+  runner-16:
+    <<: *runner
+    container_name: ${NAME_PREFIX:-r630}-16
+    environment:
+      <<: *env
+      RUNNER_NAME: ${NAME_PREFIX:-r630}-16
+    volumes:
+      - state-16:/var/lib/general-runner/state
+      - work-16:/var/lib/general-runner/work
+      - cache-16:/var/lib/general-runner/cache
+
+volumes:
+  state-01:
+  work-01:
+  cache-01:
+  state-02:
+  work-02:
+  cache-02:
+  state-03:
+  work-03:
+  cache-03:
+  state-04:
+  work-04:
+  cache-04:
+  state-05:
+  work-05:
+  cache-05:
+  state-06:
+  work-06:
+  cache-06:
+  state-07:
+  work-07:
+  cache-07:
+  state-08:
+  work-08:
+  cache-08:
+  state-09:
+  work-09:
+  cache-09:
+  state-10:
+  work-10:
+  cache-10:
+  state-11:
+  work-11:
+  cache-11:
+  state-12:
+  work-12:
+  cache-12:
+  state-13:
+  work-13:
+  cache-13:
+  state-14:
+  work-14:
+  cache-14:
+  state-15:
+  work-15:
+  cache-15:
+  state-16:
+  work-16:
+  cache-16:
