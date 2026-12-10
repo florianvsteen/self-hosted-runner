@@ -1,25 +1,27 @@
- services:
+services:
     runner:
       build:
         context: .
         dockerfile: Dockerfile
       restart: always
       privileged: true
-      shm_size: 256m                 # was 2gb
+      shm_size: 2gb
       environment:
         - REPO=${REPO}
         - ACCESS_TOKEN=${ACCESS_TOKEN}
 
       # Honoured when the Portainer stack is "Docker Standalone"
-      mem_limit: 6g
-      mem_reservation: 1g
+      mem_limit: 24g
+      mem_reservation: 4g
+      cpus: 8
 
       deploy:
         mode: replicated
-        replicas: 4                  # was 4
+        replicas: 16
         # Honoured when the Portainer stack is "Swarm"
         resources:
           limits:
-            memory: 6G
+            cpus: "8"
+            memory: 24G
           reservations:
-            memory: 1G
+            memory: 4G
