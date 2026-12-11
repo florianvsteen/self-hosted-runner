@@ -5,7 +5,11 @@
 # and the job cleanup hooks the heavy CI jobs need. Our old Dockerfile/start.sh
 # image has none of that, so heavy jobs would fail on it.
 #
-# 16 named runners r630-01..16, each with its own state/work/cache volumes
+# Sized for a 16 GB / 8-core host: 4 runners x 2 CPUs x 3 GB. The test runner
+# sizes its worker pool from these cgroup limits, so a shard runs 2-3 workers.
+# cpu_shares 512 lets the host's own services win when the CPUs are busy.
+#
+# 4 named runners r630-01..04, each with its own state/work/cache volumes
 # (persistent registration: a restart keeps the same runner, no re-register).
 # Labels: innerflows-ci, innerflows-ci-heavy and r630. CI picks the r630 label
 # while any r630 runner is online and falls back to the other runners when not.
@@ -21,10 +25,12 @@
 x-runner: &runner
   image: ${RUNNER_IMAGE:-ghcr.io/pintjesb/general-runner:1.0.10}
   restart: unless-stopped
-  shm_size: 2gb
-  cpus: 8
-  mem_limit: 24g
-  mem_reservation: 4g
+  shm_size: 512m
+  cpus: 2
+  cpu_shares: 512
+  mem_limit: 3g
+  memswap_limit: 3g
+  mem_reservation: 1g
   security_opt:
     - no-new-privileges:true
   # A fresh registration token per start (only used when the runner is not
@@ -109,138 +115,6 @@ services:
       - work-04:/var/lib/general-runner/work
       - cache-04:/var/lib/general-runner/cache
 
-  runner-05:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-05
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-05
-    volumes:
-      - state-05:/var/lib/general-runner/state
-      - work-05:/var/lib/general-runner/work
-      - cache-05:/var/lib/general-runner/cache
-
-  runner-06:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-06
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-06
-    volumes:
-      - state-06:/var/lib/general-runner/state
-      - work-06:/var/lib/general-runner/work
-      - cache-06:/var/lib/general-runner/cache
-
-  runner-07:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-07
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-07
-    volumes:
-      - state-07:/var/lib/general-runner/state
-      - work-07:/var/lib/general-runner/work
-      - cache-07:/var/lib/general-runner/cache
-
-  runner-08:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-08
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-08
-    volumes:
-      - state-08:/var/lib/general-runner/state
-      - work-08:/var/lib/general-runner/work
-      - cache-08:/var/lib/general-runner/cache
-
-  runner-09:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-09
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-09
-    volumes:
-      - state-09:/var/lib/general-runner/state
-      - work-09:/var/lib/general-runner/work
-      - cache-09:/var/lib/general-runner/cache
-
-  runner-10:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-10
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-10
-    volumes:
-      - state-10:/var/lib/general-runner/state
-      - work-10:/var/lib/general-runner/work
-      - cache-10:/var/lib/general-runner/cache
-
-  runner-11:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-11
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-11
-    volumes:
-      - state-11:/var/lib/general-runner/state
-      - work-11:/var/lib/general-runner/work
-      - cache-11:/var/lib/general-runner/cache
-
-  runner-12:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-12
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-12
-    volumes:
-      - state-12:/var/lib/general-runner/state
-      - work-12:/var/lib/general-runner/work
-      - cache-12:/var/lib/general-runner/cache
-
-  runner-13:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-13
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-13
-    volumes:
-      - state-13:/var/lib/general-runner/state
-      - work-13:/var/lib/general-runner/work
-      - cache-13:/var/lib/general-runner/cache
-
-  runner-14:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-14
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-14
-    volumes:
-      - state-14:/var/lib/general-runner/state
-      - work-14:/var/lib/general-runner/work
-      - cache-14:/var/lib/general-runner/cache
-
-  runner-15:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-15
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-15
-    volumes:
-      - state-15:/var/lib/general-runner/state
-      - work-15:/var/lib/general-runner/work
-      - cache-15:/var/lib/general-runner/cache
-
-  runner-16:
-    <<: *runner
-    container_name: ${NAME_PREFIX:-r630}-16
-    environment:
-      <<: *env
-      RUNNER_NAME: ${NAME_PREFIX:-r630}-16
-    volumes:
-      - state-16:/var/lib/general-runner/state
-      - work-16:/var/lib/general-runner/work
-      - cache-16:/var/lib/general-runner/cache
-
 volumes:
   state-01:
   work-01:
@@ -254,39 +128,3 @@ volumes:
   state-04:
   work-04:
   cache-04:
-  state-05:
-  work-05:
-  cache-05:
-  state-06:
-  work-06:
-  cache-06:
-  state-07:
-  work-07:
-  cache-07:
-  state-08:
-  work-08:
-  cache-08:
-  state-09:
-  work-09:
-  cache-09:
-  state-10:
-  work-10:
-  cache-10:
-  state-11:
-  work-11:
-  cache-11:
-  state-12:
-  work-12:
-  cache-12:
-  state-13:
-  work-13:
-  cache-13:
-  state-14:
-  work-14:
-  cache-14:
-  state-15:
-  work-15:
-  cache-15:
-  state-16:
-  work-16:
-  cache-16:
